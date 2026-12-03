@@ -141,11 +141,11 @@
         position: absolute;
         left: 7.5%;
         right: 7.5%;
-        top: 86cqw;
+        top: 84cqw;
         display: grid;
         grid-template-columns: 1fr 1fr;
         column-gap: 6cqw;
-        row-gap: 6.2cqw;
+        row-gap: 5cqw;
       }
       .label {
         font-size: 3.6cqw;
@@ -250,10 +250,7 @@
         display: none;
       }
       .foot {
-        position: absolute;
-        left: 7.5%;
-        right: 7.5%;
-        bottom: 5%;
+        grid-column: 1 / -1;
         display: flex;
       }
       /* The repo link reads as a caption, like the labels, not as a headline. */
@@ -303,11 +300,11 @@
           <p class="label">Busiest Month</p>
           <p class="big fit" id="month"></p>
         </div>
+        <!-- Right under the stats, so Instagram's reply bar doesn't cover it. -->
+        <footer class="foot">
+          <b id="footer"></b>
+        </footer>
       </section>
-
-      <footer class="foot">
-        <b id="footer"></b>
-      </footer>
     </main>
     <button class="record" id="record" type="button">● Record video</button>
     <div class="countdown" id="countdown" role="status" hidden></div>
