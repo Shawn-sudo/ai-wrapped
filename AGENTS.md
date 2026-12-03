@@ -4,6 +4,7 @@ This repo is one page, `index.html`: a phone-sized, Spotify-Wrapped-style card
 of a person's year with AI tools. Your job is to fill in their numbers and help
 them screenshot it. Everything on the card comes from the `window.CARD` object
 near the top of `index.html`; that's the only thing you should need to edit.
+It ships with example numbers; replace all of them with the user's.
 
 Use the numbers each tool reports itself. Don't estimate token counts from logs
 or make up numbers: if you can't find a value, ask the user, or leave that
@@ -85,4 +86,5 @@ themselves.
 **Screenshot.** Same place: click **Screenshot** (or press **S**), share this
 tab, and it saves `ai-wrapped-<year>.png` of just the card once the token count
 has landed. Without Chrome or Edge, open `index.html` at phone size and use the
-browser's or phone's own screenshot.
+browser's or phone's own screenshot. Adding `#still` to the URL (`index.html#still`) shows the
+finished card with no animation, which helps for automated screenshots.
