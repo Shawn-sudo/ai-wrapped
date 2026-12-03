@@ -145,7 +145,7 @@
         display: grid;
         grid-template-columns: 1fr 1fr;
         column-gap: 6cqw;
-        row-gap: 4.6cqw;
+        row-gap: 6.2cqw;
       }
       .label {
         font-size: 3.6cqw;
@@ -256,11 +256,12 @@
         bottom: 5%;
         display: flex;
       }
+      /* The repo link reads as a caption, like the labels, not as a headline. */
       .foot b {
         min-width: 0;
-        font-size: 4.3cqw;
-        font-weight: 800;
-        letter-spacing: 0.01em;
+        font-size: 3.6cqw;
+        font-weight: 500;
+        color: var(--label);
         white-space: nowrap;
         overflow: hidden;
       }
@@ -283,8 +284,8 @@
 
       <section class="body">
         <div>
-          <p class="label">Top Tools</p>
-          <ol id="tools"></ol>
+          <p class="label">Top Apps</p>
+          <ol id="apps"></ol>
         </div>
         <div>
           <p class="label">Top Models</p>
@@ -315,14 +316,14 @@
     <script>
       // ── Your card ──────────────────────────────────────────────────────────
       // Everything on the card comes from this object. See AGENTS.md for where
-      // to find each number. Only `tokens`, `tools` and `models` are required.
+      // to find each number. Only `tokens`, `apps` and `models` are required.
       window.CARD = {
         year: 2026,
-        // Total tokens across every tool, rounded to 3 significant figures.
+        // Total tokens across every app, rounded to 3 significant figures.
         tokens: 78300000000,
-        // Up to 4 each, most-used first.
-        tools: ["Claude Code", "Codex", "Cursor", "Copilot"],
-        models: ["Opus 5.5", "GPT-6.1 Sol", "Sonnet 5.5", "Grok 4.6"],
+        // Up to 3 each, most-used first.
+        apps: ["Claude Code", "Codex", "Cursor"],
+        models: ["Opus 5.5", "GPT-6.1 Sol", "Sonnet 5.5"],
         // Optional. Leave out to compute them from `daily` / `monthly`.
         busiestDay: "Sunday",
         busiestMonth: "November",
@@ -549,8 +550,8 @@
           );
           el.append(li);
         });
-      list($("tools"), CARD.tools);
-      list($("models"), CARD.models);
+      list($("apps"), CARD.apps.slice(0, 3));
+      list($("models"), CARD.models.slice(0, 3));
       const tokenText = Number(CARD.tokens).toLocaleString("en-US");
       $("tokens").textContent = tokenText;
       $("tokens").setAttribute("aria-label", `${tokenText} tokens`);
@@ -626,7 +627,7 @@
           .forEach((s) => (s.style.transition = "none"));
       }
       document.fonts.ready.then(() => {
-        ["tools", "models", "tokens", "day", "month", "footer"].forEach((id) =>
+        ["apps", "models", "tokens", "day", "month", "footer"].forEach((id) =>
           fit($(id)),
         );
         roll();

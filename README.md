@@ -1,7 +1,7 @@
 # AI Wrapped
 
 A Spotify-Wrapped-style card of your year with AI coding tools: total tokens,
-top tools, top models, busiest day and month, and a heatmap of the days you
+top apps, top models, busiest day and month, and a heatmap of the days you
 used them. It's sized for a phone screenshot, so you can post it as a story.
 
 ## Make yours
@@ -11,7 +11,7 @@ ask:
 
 > Make my AI Wrapped.
 
-It will ask which tools you used, show you where each one reports your token
+It will ask which apps you used, show you where each one reports your token
 count, fill in the card, and help you screenshot it. The instructions it
 follows are in [AGENTS.md](AGENTS.md).
 

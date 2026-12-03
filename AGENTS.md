@@ -45,25 +45,25 @@ each and add the totals.
 sum `Total Tokens` for the total, group by day for `daily`, and group by model
 for the model ranking. `auto` isn't a model; skip it.
 
-**Tools that don't show tokens** (for example GitHub Copilot) still go in
-`tools`, after the ones with numbers.
+**Apps that don't show tokens** (for example GitHub Copilot) still go in
+`apps`, after the ones with numbers.
 
 If you're not sure where a tool shows usage, ask the user to look in that
 app's usage or settings page rather than guessing.
 
 ## 3. Fill in `window.CARD`
 
-| Field          | What to put                                                                                                                                                           |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `year`         | The year of the recap.                                                                                                                                                |
-| `tokens`       | Sum across all tools and computers, rounded to 3 significant figures (78,264,000,000 → `78300000000`). The page adds the commas.                                      |
-| `tools`        | Up to 4, most tokens first.                                                                                                                                           |
-| `models`       | Up to 4 across all tools, most tokens first, in short display form: `claude-opus-5-5` → `Opus 5.5`, `gpt-6.1-sol` → `GPT-6.1 Sol`. Drop effort suffixes like `-high`. |
-| `daily`        | Optional. `"YYYY-MM-DD": tokens` for each active day, combined across tools. Drives the heatmap.                                                                      |
-| `monthly`      | Optional. 12 numbers, January first. Leave it out to sum `daily`.                                                                                                     |
-| `busiestDay`   | Optional. Leave it out to compute it from `daily`.                                                                                                                    |
-| `busiestMonth` | Optional. Leave it out to compute it from `monthly`.                                                                                                                  |
-| `footer`       | Bottom-right text. Keep the link to this repo so their friends can make one too.                                                                                      |
+| Field          | What to put                                                                                                                                                          |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `year`         | The year of the recap.                                                                                                                                               |
+| `tokens`       | Sum across all apps and computers, rounded to 3 significant figures (78,264,000,000 → `78300000000`). The page adds the commas.                                      |
+| `apps`         | Up to 3, most tokens first.                                                                                                                                          |
+| `models`       | Up to 3 across all apps, most tokens first, in short display form: `claude-opus-5-5` → `Opus 5.5`, `gpt-6.1-sol` → `GPT-6.1 Sol`. Drop effort suffixes like `-high`. |
+| `daily`        | Optional. `"YYYY-MM-DD": tokens` for each active day, combined across apps. Drives the heatmap.                                                                      |
+| `monthly`      | Optional. 12 numbers, January first. Leave it out to sum `daily`.                                                                                                    |
+| `busiestDay`   | Optional. Leave it out to compute it from `daily`.                                                                                                                   |
+| `busiestMonth` | Optional. Leave it out to compute it from `monthly`.                                                                                                                 |
+| `footer`       | Bottom-right text. Keep the link to this repo so their friends can make one too.                                                                                     |
 
 If they only have totals and no daily numbers, ask roughly how their usage was
 spread over the months and fill in `monthly`; the heatmap then shades each
