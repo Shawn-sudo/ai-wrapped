@@ -195,8 +195,13 @@
         position: relative;
         display: inline-block;
         height: var(--lh);
-        overflow: hidden;
+        /* Clip above and below only, so longer names passing through (e.g.
+           "Windsurf" in a reel that lands on "Codex") aren't cut off. */
+        clip-path: inset(0 -100vw);
         vertical-align: top;
+      }
+      .measuring .strip {
+        display: none;
       }
       .reel .ghost {
         display: block;
@@ -710,11 +715,16 @@
       $("cover-title").textContent = `Your ${year} with AI`;
       document.title = `AI Wrapped ${year}`;
       // Shrink text that would overflow its column (long names, huge numbers).
+      // Measures the final text only (reel strips hidden), so a long name
+      // passing through doesn't shrink the one that lands.
       const fit = (el) => {
+        const card = document.querySelector(".card");
+        card.classList.add("measuring");
         let size = parseFloat(getComputedStyle(el).fontSize);
         while (el.scrollWidth > el.clientWidth + 1 && size > 6) {
           el.style.fontSize = `${(size *= 0.95)}px`;
         }
+        card.classList.remove("measuring");
       };
 
       // Start (or restart) the roll: snap every reel back to its first entry,
