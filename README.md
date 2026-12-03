@@ -27,9 +27,9 @@ where to find your numbers.
 
 ## Share it
 
-Open `index.html` in desktop Chrome or Edge and click **Screenshot** (or press
-**S**) for a PNG, or **● Record video** (or press **R**) for an 8-second MP4 of
-the card animating. Share this tab when the browser asks, and move your mouse
+Open `index.html` in a desktop Chromium browser (Brave, Chrome, Edge) and
+click **Screenshot** (or press **S**) for a PNG, or **● Record video** (or
+press **R**) for an 8-second MP4 of the card animating. Share this tab when the browser asks, and move your mouse
 off the card during the 3-second countdown. Either one is ready for an
 Instagram story.
 

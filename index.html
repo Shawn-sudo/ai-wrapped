@@ -753,7 +753,7 @@
       });
 
       // Save the card as a video or a picture, for an Instagram story (desktop
-      // Chrome or Edge). Both capture this tab: the browser asks which tab to
+      // Chromium browser: Brave, Chrome, Edge). Both capture this tab: the browser asks which tab to
       // share, pick this one. The capture is cropped to the card where the
       // browser supports it, and the file downloads when done.
       const RECORD_SECONDS = 8;
@@ -785,7 +785,9 @@
       const startCapture = async () => {
         if (busy) return null;
         if (!navigator.mediaDevices?.getDisplayMedia) {
-          alert("This needs a recent desktop Chrome or Edge.");
+          alert(
+            "This needs a recent desktop Chromium browser (Brave, Chrome, Edge).",
+          );
           return null;
         }
         let stream;
@@ -837,7 +839,9 @@
 
       const recordVideo = async () => {
         if (!window.MediaRecorder) {
-          alert("Recording needs a recent desktop Chrome or Edge.");
+          alert(
+            "Recording needs a recent desktop Chromium browser (Brave, Chrome, Edge).",
+          );
           return;
         }
         const capture = await startCapture();
