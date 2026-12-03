@@ -199,6 +199,27 @@
         transform: translateY(var(--to));
         transition: transform var(--dur) cubic-bezier(0.15, 0.85, 0.25, 1);
       }
+      /* Record button: only shown when there is room beside the card, and
+         hidden while recording. Press R to record at any window size. */
+      .record {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        padding: 10px 16px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--ink);
+        font:
+          700 14px Figtree,
+          system-ui,
+          sans-serif;
+        cursor: pointer;
+      }
+      .record[hidden],
+      .recording .record {
+        display: none;
+      }
       .foot {
         position: absolute;
         left: 6.5%;
@@ -300,6 +321,7 @@
         <b id="footer"></b>
       </footer>
     </main>
+    <button class="record" id="record" type="button">● Record video</button>
 
     <script></script>
     <script>
@@ -581,6 +603,15 @@
         reel.append(strip);
         slot.append(reel);
       });
+      // Start (or restart) the roll: snap the reels back to their first digit,
+      // then let them spin on the next frame.
+      const roll = () => {
+        slot.classList.remove("spin");
+        void slot.offsetWidth;
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => slot.classList.add("spin")),
+        );
+      };
       if (still) {
         slot
           .querySelectorAll(".strip")
@@ -590,9 +621,85 @@
         ["tools", "models", "tokens", "day", "month"].forEach((id) =>
           fit($(id)),
         );
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => slot.classList.add("spin")),
-        );
+        roll();
+      });
+
+      // Record a video of the card for an Instagram story (Chrome or Edge).
+      // The browser asks which tab to share: pick this one. Recording crops to
+      // the card where the browser supports it, replays the token roll, and
+      // downloads an MP4 (WebM if the browser can't record MP4).
+      const RECORD_SECONDS = 8;
+      const card = document.querySelector(".card");
+      const recordBtn = $("record");
+      const placeButton = () =>
+        (recordBtn.hidden = innerWidth - card.offsetWidth < 340);
+      addEventListener("resize", placeButton);
+      placeButton();
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      let recording = false;
+      const recordVideo = async () => {
+        if (recording) return;
+        if (!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder) {
+          alert("Recording needs a recent desktop Chrome or Edge.");
+          return;
+        }
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getDisplayMedia({
+            video: { frameRate: 30 },
+            audio: false,
+            preferCurrentTab: true,
+            selfBrowserSurface: "include",
+          });
+        } catch {
+          return; // the user cancelled the share dialog
+        }
+        recording = true;
+        document.body.classList.add("recording");
+        const [track] = stream.getVideoTracks();
+        if (window.CropTarget && track.cropTo) {
+          try {
+            await track.cropTo(await CropTarget.fromElement(card));
+          } catch {}
+        }
+        const type = [
+          "video/mp4;codecs=avc1.640028",
+          "video/mp4",
+          "video/webm;codecs=vp9",
+          "video/webm",
+        ].find((t) => MediaRecorder.isTypeSupported(t));
+        const recorder = new MediaRecorder(stream, {
+          mimeType: type,
+          videoBitsPerSecond: 12e6,
+        });
+        const chunks = [];
+        recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+        const stopped = new Promise((r) => (recorder.onstop = r));
+        track.onended = () => recorder.state === "recording" && recorder.stop();
+        await wait(600); // let the "sharing this tab" bar settle
+        recorder.start();
+        roll();
+        await Promise.race([wait(RECORD_SECONDS * 1000), stopped]);
+        if (recorder.state === "recording") recorder.stop();
+        await stopped;
+        stream.getTracks().forEach((t) => t.stop());
+        document.body.classList.remove("recording");
+        recording = false;
+        const ext = type.startsWith("video/mp4") ? "mp4" : "webm";
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob(chunks, { type }));
+        link.download = `ai-wrapped-${year}.${ext}`;
+        link.click();
+      };
+      recordBtn.addEventListener("click", recordVideo);
+      addEventListener("keydown", (e) => {
+        if (
+          e.key.toLowerCase() === "r" &&
+          !e.metaKey &&
+          !e.ctrlKey &&
+          !e.altKey
+        )
+          recordVideo();
       });
 
       // Monthly bars: a blend of log and linear height. LOG_MIX = 1 is pure log

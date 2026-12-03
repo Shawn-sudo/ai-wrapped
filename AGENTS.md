@@ -34,14 +34,14 @@ day). That file is a good source for `daily`. Repeat on each computer and add
 the totals together. The desktop app's own token stat may cover a shorter
 period than `/stats`, so prefer `/stats`.
 
-**Codex.** In the Codex CLI, `/usage` shows lifetime tokens and a year of
+**Codex.** The Codex desktop app shows lifetime token usage for the signed-in
+account. In the Codex CLI, `/usage` shows the same lifetime total and a year of
 activity (in recent versions; ask them to update if the command is missing).
-The desktop app shows credits rather than tokens. If they have more than one
-account or computer, add the totals.
+Usage is per account, so if they used more than one account, have them check
+each and add the totals.
 
-**Cursor.** Cursor doesn't store tokens locally. On
-[cursor.com/dashboard](https://cursor.com/dashboard), open **Usage** and export
-the CSV. It has one row per request with `Date`, `Model` and `Total Tokens`:
+**Cursor.** Cursor doesn't store tokens locally. Have them open
+<https://cursor.com/dashboard>, go to the **Usage** tab, and export the CSV. It has one row per request with `Date`, `Model` and `Total Tokens`:
 sum `Total Tokens` for the total, group by day for `daily`, and group by model
 for the model ranking. `auto` isn't a model; skip it.
 
@@ -72,9 +72,16 @@ month evenly.
 Don't commit their numbers or exported files to the shared repo. If they want
 to keep the CSV, `data/` is git-ignored.
 
-## 4. Screenshot
+## 4. Screenshot or video
 
-Open `index.html` in a browser at phone size. In Chrome: open DevTools
+**Video (for an Instagram story).** Open `index.html` in desktop Chrome or Edge
+in a normal, tall window and click **● Record video** at the bottom right (or
+press **R**). When the browser asks what to share, pick this tab. It records
+the card for 8 seconds, replaying the token roll, and downloads
+`ai-wrapped-<year>.mp4`. The user has to click through the share dialog
+themselves.
+
+**Screenshot.** Open `index.html` at phone size. In Chrome: open DevTools
 (`Cmd+Option+I` / `Ctrl+Shift+I`), turn on the device toolbar, pick an iPhone,
 then choose **Capture screenshot** from the ⋮ menu. The token count rolls in
 like a slot machine when the page opens, so wait about 3 seconds before taking

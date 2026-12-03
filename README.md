@@ -22,4 +22,10 @@ Everything on the card comes from the `window.CARD` object near the top of
 screenshot it at phone size. [AGENTS.md](AGENTS.md) explains each field and
 where to find your numbers.
 
+## Share it as a video
+
+Open `index.html` in desktop Chrome or Edge and click **● Record video** (or
+press **R**). Share this tab when asked, and you get an 8-second MP4 of the
+card animating, ready for an Instagram story.
+
 Nothing is uploaded anywhere: the card is a single local page.
