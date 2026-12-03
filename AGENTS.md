@@ -82,8 +82,7 @@ the card for 8 seconds, replaying the token roll, and downloads
 `ai-wrapped-<year>.mp4`. The user has to click through the share dialog
 themselves.
 
-**Screenshot.** Open `index.html` at phone size. In Chrome: open DevTools
-(`Cmd+Option+I` / `Ctrl+Shift+I`), turn on the device toolbar, pick an iPhone,
-then choose **Capture screenshot** from the ⋮ menu. The token count rolls in
-like a slot machine when the page opens, so wait about 3 seconds before taking
-it.
+**Screenshot.** Same place: click **Screenshot** (or press **S**), share this
+tab, and it saves `ai-wrapped-<year>.png` of just the card once the token count
+has landed. Without Chrome or Edge, open `index.html` at phone size and use the
+browser's or phone's own screenshot.

@@ -22,11 +22,12 @@ Everything on the card comes from the `window.CARD` object near the top of
 screenshot it at phone size. [AGENTS.md](AGENTS.md) explains each field and
 where to find your numbers.
 
-## Share it as a video
+## Share it
 
-Open `index.html` in desktop Chrome or Edge and click **● Record video** (or
-press **R**). Share this tab when asked, move your mouse off the card during
-the 3-second countdown, and you get an 8-second MP4 of the
-card animating, ready for an Instagram story.
+Open `index.html` in desktop Chrome or Edge and click **Screenshot** (or press
+**S**) for a PNG, or **● Record video** (or press **R**) for an 8-second MP4 of
+the card animating. Share this tab when the browser asks, and move your mouse
+off the card during the 3-second countdown. Either one is ready for an
+Instagram story.
 
 Nothing is uploaded anywhere: the card is a single local page.

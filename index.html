@@ -200,12 +200,16 @@
         transform: translateY(var(--to));
         transition: transform var(--dur) cubic-bezier(0.15, 0.85, 0.25, 1);
       }
-      /* Record button: only shown when there is room beside the card, and
-         hidden while recording. Press R to record at any window size. */
-      .record {
+      /* Screenshot and Record buttons: only shown when there is room beside
+         the card, and hidden while capturing. Press S or R at any window size. */
+      .actions {
         position: fixed;
         right: 20px;
         bottom: 20px;
+        display: flex;
+        gap: 8px;
+      }
+      .actions button {
         padding: 10px 16px;
         border: 0;
         border-radius: 999px;
@@ -217,8 +221,13 @@
           sans-serif;
         cursor: pointer;
       }
-      .record[hidden],
-      .recording .record {
+      .actions .secondary {
+        background: transparent;
+        color: var(--accent);
+        box-shadow: inset 0 0 0 1.5px var(--accent);
+      }
+      .actions[hidden],
+      .recording .actions {
         display: none;
       }
       /* Countdown while recording. It sits outside the card, so it isn't in
@@ -306,7 +315,12 @@
         </footer>
       </section>
     </main>
-    <button class="record" id="record" type="button">● Record video</button>
+    <div class="actions" id="actions">
+      <button class="secondary" id="screenshot" type="button">
+        Screenshot
+      </button>
+      <button id="record" type="button">● Record video</button>
+    </div>
     <div class="countdown" id="countdown" role="status" hidden></div>
 
     <script></script>
@@ -630,25 +644,41 @@
         roll();
       });
 
-      // Record a video of the card for an Instagram story (Chrome or Edge).
-      // The browser asks which tab to share: pick this one. Recording crops to
-      // the card where the browser supports it, replays the token roll, and
-      // downloads an MP4 (WebM if the browser can't record MP4).
+      // Save the card as a video or a picture, for an Instagram story (desktop
+      // Chrome or Edge). Both capture this tab: the browser asks which tab to
+      // share, pick this one. The capture is cropped to the card where the
+      // browser supports it, and the file downloads when done.
       const RECORD_SECONDS = 8;
       const HOLD_MS = 120; // still frames before the roll starts
       const card = document.querySelector(".card");
-      const recordBtn = $("record");
-      const placeButton = () =>
-        (recordBtn.hidden = innerWidth - card.offsetWidth < 340);
-      addEventListener("resize", placeButton);
-      placeButton();
+      const actions = $("actions");
+      const countdown = $("countdown");
+      const placeButtons = () =>
+        (actions.hidden = innerWidth - card.offsetWidth < 600);
+      addEventListener("resize", placeButtons);
+      placeButtons();
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      let recording = false;
-      const recordVideo = async () => {
-        if (recording) return;
-        if (!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder) {
-          alert("Recording needs a recent desktop Chrome or Edge.");
-          return;
+      const download = (blob, name) => {
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = name;
+        link.click();
+      };
+      // Count down on screen (beside the card, so it's never captured) and in
+      // the tab title (for windows too narrow to show the panel).
+      const say = (heading, note, title) => {
+        countdown.innerHTML = `<b>${heading}</b>${note}`;
+        document.title = title;
+      };
+
+      // Share this tab, crop to the card, and get frames flowing into a
+      // hidden video. Returns null if the user cancels or the browser can't.
+      let busy = false;
+      const startCapture = async () => {
+        if (busy) return null;
+        if (!navigator.mediaDevices?.getDisplayMedia) {
+          alert("This needs a recent desktop Chrome or Edge.");
+          return null;
         }
         let stream;
         try {
@@ -659,9 +689,9 @@
             selfBrowserSurface: "include",
           });
         } catch {
-          return; // the user cancelled the share dialog
+          return null; // the user cancelled the share dialog
         }
-        recording = true;
+        busy = true;
         document.body.classList.add("recording");
         const [track] = stream.getVideoTracks();
         if (window.CropTarget && track.cropTo) {
@@ -669,6 +699,42 @@
             await track.cropTo(await CropTarget.fromElement(card));
           } catch {}
         }
+        const video = Object.assign(document.createElement("video"), {
+          muted: true,
+          srcObject: stream,
+        });
+        await video.play().catch(() => {});
+        const title = document.title;
+        countdown.hidden = actions.hidden; // only where it's beside the card
+        const stop = () => {
+          video.srcObject = null;
+          stream.getTracks().forEach((t) => t.stop());
+          countdown.hidden = true;
+          document.title = title;
+          document.body.classList.remove("recording");
+          busy = false;
+        };
+        return { stream, track, video, stop };
+      };
+      const getReady = async (what) => {
+        for (let n = 3; n > 0; n--) {
+          say(
+            `Starting in ${n}`,
+            "Move your mouse off the card.",
+            `${what} in ${n}… move your mouse away`,
+          );
+          await wait(1000);
+        }
+      };
+
+      const recordVideo = async () => {
+        if (!window.MediaRecorder) {
+          alert("Recording needs a recent desktop Chrome or Edge.");
+          return;
+        }
+        const capture = await startCapture();
+        if (!capture) return;
+        const { stream, track, stop } = capture;
         const type = [
           "video/mp4;codecs=avc1.640028",
           "video/mp4",
@@ -683,27 +749,10 @@
         recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
         const stopped = new Promise((r) => (recorder.onstop = r));
         track.onended = () => recorder.state === "recording" && recorder.stop();
-        // Get ready: reels back to their first digit, then a short countdown
-        // so there's time to move the mouse off the card.
-        resetRoll();
-        // Play the capture into a hidden video so frames are already flowing
-        // when recording begins.
-        const warm = Object.assign(document.createElement("video"), {
-          muted: true,
-          srcObject: stream,
-        });
-        warm.play().catch(() => {});
-        const countdown = $("countdown");
-        const title = document.title;
-        countdown.hidden = recordBtn.hidden; // only where it's beside the card
-        for (let n = 3; n > 0; n--) {
-          countdown.innerHTML = `<b>Starting in ${n}</b>Move your mouse off the card.`;
-          document.title = `Starting in ${n}… move your mouse away`;
-          await wait(1000);
-        }
-        // Start the roll only once the recorder is actually running (the
-        // capture was warmed up during the countdown), so the video opens on
-        // the reels already moving from their first digit.
+        resetRoll(); // reels back to their first digit
+        await getReady("Recording");
+        // Start the roll only once the recorder is actually running, so the
+        // video opens on the reels moving from their first digit.
         const started = new Promise((r) => (recorder.onstart = r));
         recorder.start();
         await started;
@@ -715,36 +764,50 @@
             Math.ceil((ends - performance.now()) / 1000),
             0,
           );
-          countdown.innerHTML = `<b>● ${left}s left</b>Recording… keep this tab open until the video downloads.`;
-          document.title = `● Recording ${left}s`;
+          say(
+            `● ${left}s left`,
+            "Recording… keep this tab open until the video downloads.",
+            `● Recording ${left}s`,
+          );
         };
         tick();
         const timer = setInterval(tick, 200);
         await Promise.race([wait(RECORD_SECONDS * 1000), stopped]);
         clearInterval(timer);
-        countdown.hidden = true;
-        document.title = title;
         if (recorder.state === "recording") recorder.stop();
         await stopped;
-        warm.srcObject = null;
-        stream.getTracks().forEach((t) => t.stop());
-        document.body.classList.remove("recording");
-        recording = false;
+        stop();
         const ext = type.startsWith("video/mp4") ? "mp4" : "webm";
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(new Blob(chunks, { type }));
-        link.download = `ai-wrapped-${year}.${ext}`;
-        link.click();
+        download(new Blob(chunks, { type }), `ai-wrapped-${year}.${ext}`);
       };
-      recordBtn.addEventListener("click", recordVideo);
+
+      // Picture: same capture, one frame, after the token roll has landed.
+      const takeScreenshot = async () => {
+        const capture = await startCapture();
+        if (!capture) return;
+        const { video, stop } = capture;
+        await getReady("Screenshot");
+        // Make sure the token count shows its final value.
+        slot.classList.add("spin");
+        await Promise.all(
+          slot.getAnimations({ subtree: true }).map((a) => a.finished),
+        );
+        await wait(300); // a few fresh frames after the cursor is hidden
+        const shot = document.createElement("canvas");
+        shot.width = video.videoWidth;
+        shot.height = video.videoHeight;
+        shot.getContext("2d").drawImage(video, 0, 0);
+        stop();
+        shot.toBlob((blob) => download(blob, `ai-wrapped-${year}.png`));
+      };
+
+      $("record").addEventListener("click", recordVideo);
+      $("screenshot").addEventListener("click", takeScreenshot);
       addEventListener("keydown", (e) => {
-        if (
-          e.key.toLowerCase() === "r" &&
-          !e.metaKey &&
-          !e.ctrlKey &&
-          !e.altKey
-        )
-          recordVideo();
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const key = e.key.toLowerCase();
+        if (key === "r") recordVideo();
+        if (key === "s") takeScreenshot();
       });
 
       // Monthly bars: a blend of log and linear height. LOG_MIX = 1 is pure log
