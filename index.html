@@ -55,7 +55,8 @@
       .swirl {
         position: absolute;
         inset: 0 0 42% 0;
-        filter: url(#warp);
+        /* In container units, so the blur keeps its look at any card size. */
+        filter: blur(1.3cqw);
       }
       .swirl canvas {
         width: 100%;
@@ -276,31 +277,6 @@
     </style>
   </head>
   <body>
-    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
-      <filter id="warp" x="-20%" y="-20%" width="140%" height="140%">
-        <feTurbulence
-          type="fractalNoise"
-          baseFrequency="0.0035 0.006"
-          numOctaves="1"
-          seed="7"
-        >
-          <animate
-            attributeName="baseFrequency"
-            dur="23s"
-            values="0.0035 0.006; 0.0045 0.005; 0.003 0.0065; 0.0035 0.006"
-            repeatCount="indefinite"
-          />
-        </feTurbulence>
-        <feDisplacementMap
-          in="SourceGraphic"
-          scale="45"
-          xChannelSelector="R"
-          yChannelSelector="G"
-        />
-        <feGaussianBlur stdDeviation="5" />
-      </filter>
-    </svg>
-
     <main class="card" aria-label="AI Wrapped">
       <div class="swirl" aria-hidden="true"><canvas id="swirl"></canvas></div>
 
@@ -501,9 +477,11 @@
       const SPACING = 0.15; // radius step between blobs, in card widths
       const WIDEN = 1.5; // >1: blobs farther out sit wider apart and are thicker
       const FLOW_MS = 14000; // time for each blob to move out one step
+      const WARP = 0.03; // how wavy the blobs are, in card widths
       const radius = (t) => SPACING * Math.max(t, 0) ** WIDEN;
       const drawSwirl = (now) => {
         const phase = (now / FLOW_MS) % 1;
+        const t = now / 1000;
         const blobs = [];
         for (let k = -1; k < BLOBS; k++) {
           const t = k + phase;
@@ -527,8 +505,20 @@
             // Card widths from a center just past the top-left corner.
             const px = x / W + 0.06;
             const py = (y / H) * 1.05 + 0.06;
-            const r = Math.hypot(px, py);
-            const th = Math.atan2(py, px);
+            // Gentle drifting warp, in card units so it looks the same at
+            // any size (the page can resize mid-recording).
+            const wx =
+              px +
+              WARP *
+                (Math.sin(py * 5.1 + t * 0.21) +
+                  0.6 * Math.sin(px * 3.3 - t * 0.17));
+            const wy =
+              py +
+              WARP *
+                (Math.sin(px * 4.3 - t * 0.18) +
+                  0.6 * Math.sin(py * 2.7 + t * 0.23));
+            const r = Math.hypot(wx, wy);
+            const th = Math.atan2(wy, wx);
             let best = 1;
             let fade = 0;
             for (const b of blobs) {
