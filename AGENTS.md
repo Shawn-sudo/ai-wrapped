@@ -31,8 +31,10 @@ computer.
 **All time**. It shows **Total tokens**, **Favorite model**, and a **Models**
 tab with tokens per model. The same data lives in `~/.claude/stats-cache.json`:
 `modelUsage` (tokens per model) and `dailyModelTokens` (tokens per model per
-day). That file is a good source for `daily`, and its `hourCounts` (activity
-per hour of the day, local time) for `hourly`. Repeat on each computer and add
+day). That file is a good source for `daily`. Its `hourCounts` is not: it
+counts sessions _started_ in each hour (including scripted runs), not how much
+they worked. For `hourly`, count the `timestamp` of each message in
+`~/.claude/projects/**/*.jsonl` by local hour of the day instead. Repeat on each computer and add
 the totals together. The desktop app's own token stat may cover a shorter
 period than `/stats`, so prefer `/stats`.
 
