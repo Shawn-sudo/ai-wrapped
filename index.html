@@ -160,9 +160,13 @@
         font-weight: 700;
         line-height: 1.32;
         white-space: nowrap;
+        --lh: 1.32em;
       }
-      ol li span {
-        display: inline-block;
+      ol li {
+        display: flex;
+      }
+      ol li .rank {
+        flex: none;
         width: 1.25em;
       }
       .big {
@@ -170,30 +174,50 @@
         font-weight: 800;
         letter-spacing: -0.02em;
         line-height: 1.05;
+        /* Taller than the line so letters that hang below the line (p, y)
+           in the word above don't peek into the reel. */
+        --lh: 1.25em;
       }
       .wide {
         grid-column: 1 / -1;
       }
-      /* Slot-machine reels for the token count: each digit is a strip of digits
-         that spins down and lands on its value, left to right. */
+      /* Slot-machine reels: every value on the card (token digits, ranked
+         names, hour, day, month) is a strip that spins down and lands on it.
+         A hidden copy of the final text sets each reel's size. */
       .slot {
         display: flex;
         font-variant-numeric: tabular-nums;
       }
-      .reel {
-        display: inline-block;
-        height: 1.05em;
-        overflow: hidden;
+      .slot > span:not(.reel) {
+        line-height: var(--lh); /* "." and "M" sit on the digits' baseline */
       }
-      .reel span {
+      .reel {
+        position: relative;
+        display: inline-block;
+        height: var(--lh);
+        overflow: hidden;
+        vertical-align: top;
+      }
+      .reel .ghost {
         display: block;
-        height: 1.05em;
+        visibility: hidden;
       }
       .reel .strip {
-        height: auto;
+        position: absolute;
+        top: 0;
+        left: 0;
         transform: translateY(0);
       }
-      .slot.spin .strip {
+      .reel .strip span,
+      .reel .ghost {
+        height: var(--lh);
+        line-height: var(--lh);
+        white-space: nowrap;
+      }
+      .reel .strip span {
+        display: block;
+      }
+      .card.spin .strip {
         transform: translateY(var(--to));
         transition: transform var(--dur) cubic-bezier(0.15, 0.85, 0.25, 1);
       }
@@ -335,7 +359,7 @@
         tokens: 48600000,
         // Up to 3 each, most-used first.
         apps: ["Claude Code", "Cursor", "Codex"],
-        models: ["Sonnet 5.5", "GPT-6.1 Sol", "Opus 5.5"],
+        models: ["Opus 5.5", "GPT-6.1 Sol", "Sonnet 5.5"],
         // Optional: busiestDay ("Sunday") and busiestMonth ("November").
         // Left out here, so they're computed from `daily`.
         // Optional: busiestHour ("10 PM"), or `hourly`: activity in each hour
@@ -434,8 +458,8 @@
       begin.setDate(begin.getDate() - begin.getDay());
       const offset = Math.round((begin - new Date(year, 0, 1)) / 864e5);
       const lastActive = daily.findLastIndex((v) => v > 0);
-      const span = daily.slice(Math.max(offset, 0), lastActive + 1);
-      const active = span.filter((v) => v > 0).sort((a, b) => a - b);
+      const shown = daily.slice(Math.max(offset, 0), lastActive + 1);
+      const active = shown.filter((v) => v > 0).sort((a, b) => a - b);
       const q = [0.25, 0.5, 0.75].map(
         (p) => active[Math.floor(p * (active.length - 1))],
       );
@@ -447,8 +471,8 @@
         "var(--g3)",
         "var(--g4)",
       ];
-      heat.style.aspectRatio = `${Math.ceil(span.length / 7)} / 7`;
-      for (const v of span) {
+      heat.style.aspectRatio = `${Math.ceil(shown.length / 7)} / 7`;
+      for (const v of shown) {
         const cell = document.createElement("i");
         cell.style.background = colors[shade(v)];
         heat.append(cell);
@@ -564,34 +588,124 @@
       if (still) drawSwirl(0);
       else requestAnimationFrame(tick);
 
-      // Fill the card from CARD.
+      // Fill the card from CARD. Every value is a slot-machine reel that rolls
+      // in on load (and again when recording).
       const $ = (id) => document.getElementById(id);
-      const list = (el, items) =>
-        items.forEach((name, i) => {
-          const li = document.createElement("li");
-          li.append(
-            Object.assign(document.createElement("span"), {
-              textContent: i + 1,
-            }),
-            name,
-          );
-          el.append(li);
+      const span = (text, className) =>
+        Object.assign(document.createElement("span"), {
+          textContent: text,
+          className: className || "",
         });
-      list($("apps"), CARD.apps.slice(0, 3));
-      list($("models"), CARD.models.slice(0, 3));
-      // Short and casual: 48.6M, 78.3B, 200M. No need for a huge number to join.
+      // One reel: `seq` scrolls past, ending on its last entry.
+      const makeReel = (seq, dur, delay = 0) => {
+        const reel = span("", "reel");
+        reel.setAttribute("aria-hidden", "true");
+        const strip = span("", "strip");
+        seq.forEach((t) => strip.append(span(t)));
+        strip.style.setProperty("--to", `calc(var(--lh) * ${1 - seq.length})`);
+        strip.style.setProperty("--dur", `${dur}s`);
+        if (delay) strip.style.transitionDelay = `${delay}s`;
+        reel.append(span(seq.at(-1), "ghost"), strip);
+        return reel;
+      };
+      // The n entries of `pool` leading up to `final` (cycling), or other pool
+      // entries if `final` isn't in it.
+      const leadUp = (pool, final, n) => {
+        const i = pool.indexOf(final);
+        const others = pool.filter((p) => p !== final);
+        const seq =
+          i < 0
+            ? Array.from({ length: n - 1 }, (_, k) => others[k % others.length])
+            : Array.from(
+                { length: n - 1 },
+                (_, k) => pool[(i - n + 1 + k + 2 * pool.length) % pool.length],
+              );
+        return [...seq, final];
+      };
+      const setReel = (id, seq, dur, delay, label) => {
+        const el = $(id);
+        el.textContent = "";
+        el.setAttribute("aria-label", label);
+        el.append(makeReel(seq, dur, delay));
+      };
+
+      // Ranked lists: each name rolls through other names first; 1 lands
+      // first, then 2, then 3.
+      const unique = (list) => [...new Set(list)];
+      const APP_POOL = unique([
+        ...CARD.apps,
+        "Claude Code",
+        "Codex",
+        "Cursor",
+        "GitHub Copilot",
+        "Windsurf",
+        "Gemini CLI",
+        "Cline",
+      ]);
+      const MODEL_POOL = unique([
+        ...CARD.models,
+        "Opus 5.5",
+        "GPT-6.1 Sol",
+        "Sonnet 5.5",
+        "Haiku 5.5",
+        "Grok 4.7",
+        "GPT-5.6 Sol",
+        "Qwen 3.8",
+      ]);
+      const rankList = (id, items, pool, delay) =>
+        items.slice(0, 3).forEach((name, i) => {
+          const li = document.createElement("li");
+          li.setAttribute("aria-label", `${i + 1}. ${name}`);
+          const decoys = pool.filter((p) => p !== name);
+          const seq = [
+            ...Array.from(
+              { length: 6 },
+              (_, k) => decoys[(k + 2 * i) % decoys.length],
+            ),
+            name,
+          ];
+          li.append(span(i + 1, "rank"), makeReel(seq, 1.5 + 0.3 * i, delay));
+          $(id).append(li);
+        });
+      rankList("apps", CARD.apps, APP_POOL, 0);
+      rankList("models", CARD.models, MODEL_POOL, 0.15);
+
+      // Busiest hour, day and month roll through the ones before them.
+      const HOURS = Array.from({ length: 24 }, (_, h) => hourName(h));
+      setReel("hour", leadUp(HOURS, busiestHour, 8), 2, 0, busiestHour);
+      setReel("day", leadUp(WEEKDAYS, busiestDay, 8), 2.3, 0, busiestDay);
+      setReel("month", leadUp(MONTHS, busiestMonth, 8), 2.6, 0, busiestMonth);
+
+      // Token count. Short and casual: 48.6M, 78.3B, 200M; no need for a huge
+      // number to join. Nonzero digits roll up from 0 and start together;
+      // zeros roll 1 → 9 → 0, each starting ZERO_STAGGER_S after the one on
+      // its left. Time scales with how far each digit rolls.
+      const STEP_S = 0.2; // seconds per digit rolled
+      const ZERO_STAGGER_S = 0.1;
       const tokenText = new Intl.NumberFormat("en-US", {
         notation: "compact",
         maximumSignificantDigits: 3,
       }).format(Number(CARD.tokens));
-      $("tokens").textContent = tokenText;
-      $("tokens").setAttribute(
+      const slot = $("tokens");
+      slot.setAttribute(
         "aria-label",
         `${Number(CARD.tokens).toLocaleString("en-US")} tokens`,
       );
-      $("day").textContent = busiestDay;
-      $("month").textContent = busiestMonth;
-      $("hour").textContent = busiestHour;
+      let zeros = 0;
+      for (const ch of tokenText) {
+        if (!/\d/.test(ch)) {
+          slot.append(span(ch));
+          continue;
+        }
+        const start = ch === "0" ? 1 : 0;
+        const stops = (Number(ch) - start + 10) % 10;
+        const seq = Array.from({ length: stops + 1 }, (_, n) =>
+          String((start + n) % 10),
+        );
+        const delay = ch === "0" ? ++zeros * ZERO_STAGGER_S : 0;
+        slot.append(makeReel(seq, 0.6 + STEP_S * stops, delay));
+      }
+
       $("footer").textContent = CARD.footer || `AI WRAPPED ${year}`;
       $("cover-title").textContent = `Your ${year} with AI`;
       document.title = `AI Wrapped ${year}`;
@@ -603,61 +717,21 @@
         }
       };
 
-      // Slot machine for the token count on page load.
-      const slot = document.getElementById("tokens");
-      // Nonzero digits roll up from 0 and start together; zeros roll 1 → 9 → 0,
-      // each starting ZERO_STAGGER_S after the reel on its left. Time scales
-      // with how far each reel rolls.
-      const STEP_S = 0.2; // seconds per digit rolled
-      const digits = [...slot.textContent];
-      slot.textContent = "";
-      const ZERO_STAGGER_S = 0.1;
-      let zeros = 0;
-      digits.forEach((ch, i) => {
-        if (!/\d/.test(ch)) {
-          slot.append(
-            Object.assign(document.createElement("span"), {
-              textContent: ch,
-              ariaHidden: "true",
-            }),
-          );
-          return;
-        }
-        const reel = document.createElement("span");
-        reel.className = "reel";
-        reel.setAttribute("aria-hidden", "true");
-        const strip = document.createElement("span");
-        strip.className = "strip";
-        const start = ch === "0" ? 1 : 0;
-        const stops = (Number(ch) - start + 10) % 10;
-        for (let n = 0; n <= stops; n++) {
-          strip.append(
-            Object.assign(document.createElement("span"), {
-              textContent: (start + n) % 10,
-            }),
-          );
-        }
-        strip.style.setProperty("--to", `${-1.05 * stops}em`);
-        strip.style.setProperty("--dur", `${0.6 + STEP_S * stops}s`);
-        if (ch === "0")
-          strip.style.transitionDelay = `${++zeros * ZERO_STAGGER_S}s`;
-        reel.append(strip);
-        slot.append(reel);
-      });
-      // Start (or restart) the roll: snap the reels back to their first digit,
+      // Start (or restart) the roll: snap every reel back to its first entry,
       // then let them spin on the next frame.
+      const reels = document.querySelector(".card");
       const resetRoll = () => {
-        slot.classList.remove("spin");
-        void slot.offsetWidth;
+        reels.classList.remove("spin");
+        void reels.offsetWidth;
       };
       const roll = () => {
         resetRoll();
         requestAnimationFrame(() =>
-          requestAnimationFrame(() => slot.classList.add("spin")),
+          requestAnimationFrame(() => reels.classList.add("spin")),
         );
       };
       if (still) {
-        slot
+        reels
           .querySelectorAll(".strip")
           .forEach((s) => (s.style.transition = "none"));
       }
@@ -780,7 +854,7 @@
         const started = new Promise((r) => (recorder.onstart = r));
         recorder.start();
         await started;
-        setTimeout(() => slot.classList.add("spin"), HOLD_MS);
+        setTimeout(() => reels.classList.add("spin"), HOLD_MS);
         // Count down so nobody stops the share or closes the tab mid-video.
         const ends = performance.now() + RECORD_SECONDS * 1000;
         const tick = () => {
@@ -811,10 +885,10 @@
         if (!capture) return;
         const { video, stop } = capture;
         await getReady("Screenshot");
-        // Make sure the token count shows its final value.
-        slot.classList.add("spin");
+        // Make sure every reel shows its final value.
+        reels.classList.add("spin");
         await Promise.all(
-          slot.getAnimations({ subtree: true }).map((a) => a.finished),
+          reels.getAnimations({ subtree: true }).map((a) => a.finished),
         );
         await wait(300); // a few fresh frames after the cursor is hidden
         const shot = document.createElement("canvas");
