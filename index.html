@@ -241,6 +241,10 @@
         font-size: 22px;
         color: var(--accent);
       }
+      .recording,
+      .recording * {
+        cursor: none !important;
+      }
       .countdown[hidden] {
         display: none;
       }
@@ -630,9 +634,12 @@
       });
       // Start (or restart) the roll: snap the reels back to their first digit,
       // then let them spin on the next frame.
-      const roll = () => {
+      const resetRoll = () => {
         slot.classList.remove("spin");
         void slot.offsetWidth;
+      };
+      const roll = () => {
+        resetRoll();
         requestAnimationFrame(() =>
           requestAnimationFrame(() => slot.classList.add("spin")),
         );
@@ -654,6 +661,7 @@
       // the card where the browser supports it, replays the token roll, and
       // downloads an MP4 (WebM if the browser can't record MP4).
       const RECORD_SECONDS = 8;
+      const HOLD_MS = 800; // still frames before the roll starts
       const card = document.querySelector(".card");
       const recordBtn = $("record");
       const placeButton = () =>
@@ -671,7 +679,7 @@
         let stream;
         try {
           stream = await navigator.mediaDevices.getDisplayMedia({
-            video: { frameRate: 30 },
+            video: { frameRate: 30, cursor: "never" },
             audio: false,
             preferCurrentTab: true,
             selfBrowserSurface: "include",
@@ -701,13 +709,22 @@
         recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
         const stopped = new Promise((r) => (recorder.onstop = r));
         track.onended = () => recorder.state === "recording" && recorder.stop();
-        await wait(600); // let the "sharing this tab" bar settle
-        recorder.start();
-        roll();
-        // Count down so nobody stops the share or closes the tab mid-video.
+        // Get ready: reels back to their first digit, then a short countdown
+        // so there's time to move the mouse off the card.
+        resetRoll();
         const countdown = $("countdown");
         const title = document.title;
         countdown.hidden = recordBtn.hidden; // only where it's beside the card
+        for (let n = 3; n > 0; n--) {
+          countdown.innerHTML = `<b>Starting in ${n}</b>Move your mouse off the card.`;
+          document.title = `Starting in ${n}… move your mouse away`;
+          await wait(1000);
+        }
+        recorder.start();
+        // Hold the first frame briefly: the recorder's first frames can arrive
+        // late, and the reels should be seen starting from their first digit.
+        setTimeout(() => slot.classList.add("spin"), HOLD_MS);
+        // Count down so nobody stops the share or closes the tab mid-video.
         const ends = performance.now() + RECORD_SECONDS * 1000;
         const tick = () => {
           const left = Math.max(

@@ -76,7 +76,8 @@ to keep the CSV, `data/` is git-ignored.
 
 **Video (for an Instagram story).** Open `index.html` in desktop Chrome or Edge
 in a normal, tall window and click **● Record video** at the bottom right (or
-press **R**). When the browser asks what to share, pick this tab. It records
+press **R**). When the browser asks what to share, pick this tab, then move
+the mouse off the card during the 3-second countdown. It records
 the card for 8 seconds, replaying the token roll, and downloads
 `ai-wrapped-<year>.mp4`. The user has to click through the share dialog
 themselves.
