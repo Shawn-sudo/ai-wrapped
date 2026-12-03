@@ -294,9 +294,13 @@
           <p class="label">Top Models</p>
           <ol id="models"></ol>
         </div>
-        <div class="wide">
+        <div>
           <p class="label">Tokens Used</p>
           <p class="big slot fit" id="tokens"></p>
+        </div>
+        <div>
+          <p class="label">Busiest Hour</p>
+          <p class="big fit" id="hour"></p>
         </div>
         <div>
           <p class="label">Busiest Day</p>
@@ -334,6 +338,13 @@
         models: ["Sonnet 5.5", "GPT-6.1 Sol", "Opus 5.5"],
         // Optional: busiestDay ("Sunday") and busiestMonth ("November").
         // Left out here, so they're computed from `daily`.
+        // Optional: busiestHour ("10 PM"), or `hourly`: activity in each hour
+        // of the day, 24 values, midnight first, any unit. Busiest Hour is the
+        // hour with the most (the mode), not an average time of day.
+        hourly: [
+          6, 3, 1, 0, 0, 0, 0, 1, 3, 7, 11, 12, 9, 10, 13, 14, 12, 10, 9, 12,
+          16, 19, 22, 14,
+        ],
         // Bottom text: keep the link so friends can make their own.
         footer: "github.com/shawn-sudo/ai-wrapped",
         // Optional, for the bar chart: `monthly`, 12 values, January first,
@@ -408,6 +419,12 @@
         Math.max(...a) > 0 ? a.indexOf(Math.max(...a)) : -1;
       const busiestDay = CARD.busiestDay || WEEKDAYS[argmax(byWeekday)] || "—";
       const busiestMonth = CARD.busiestMonth || MONTHS[argmax(monthly)] || "—";
+      const hourName = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
+      const busiestHour =
+        CARD.busiestHour ||
+        (CARD.hourly && argmax(CARD.hourly) >= 0
+          ? hourName(argmax(CARD.hourly))
+          : "—");
 
       // GitHub-style heatmap from the first active week: columns are weeks (Sun–Sat),
       // shades by quartile of active days.
@@ -574,6 +591,7 @@
       );
       $("day").textContent = busiestDay;
       $("month").textContent = busiestMonth;
+      $("hour").textContent = busiestHour;
       $("footer").textContent = CARD.footer || `AI WRAPPED ${year}`;
       $("cover-title").textContent = `Your ${year} with AI`;
       document.title = `AI Wrapped ${year}`;
@@ -644,8 +662,8 @@
           .forEach((s) => (s.style.transition = "none"));
       }
       document.fonts.ready.then(() => {
-        ["apps", "models", "tokens", "day", "month", "footer"].forEach((id) =>
-          fit($(id)),
+        ["apps", "models", "tokens", "hour", "day", "month", "footer"].forEach(
+          (id) => fit($(id)),
         );
         roll();
       });

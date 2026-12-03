@@ -31,7 +31,8 @@ computer.
 **All time**. It shows **Total tokens**, **Favorite model**, and a **Models**
 tab with tokens per model. The same data lives in `~/.claude/stats-cache.json`:
 `modelUsage` (tokens per model) and `dailyModelTokens` (tokens per model per
-day). That file is a good source for `daily`. Repeat on each computer and add
+day). That file is a good source for `daily`, and its `hourCounts` (activity
+per hour of the day, local time) for `hourly`. Repeat on each computer and add
 the totals together. The desktop app's own token stat may cover a shorter
 period than `/stats`, so prefer `/stats`.
 
@@ -43,8 +44,9 @@ each and add the totals.
 
 **Cursor.** Cursor doesn't store tokens locally. Have them open
 <https://cursor.com/dashboard>, go to the **Usage** tab, and export the CSV. It has one row per request with `Date`, `Model` and `Total Tokens`:
-sum `Total Tokens` for the total, group by day for `daily`, and group by model
-for the model ranking. `auto` isn't a model; skip it.
+sum `Total Tokens` for the total, group by day for `daily`, by hour of the day
+for `hourly` (the dates are UTC; convert to their time zone first), and by
+model for the model ranking. `auto` isn't a model; skip it.
 
 **Apps that don't show tokens** (for example GitHub Copilot) still go in
 `apps`, after the ones with numbers.
@@ -63,6 +65,8 @@ app's usage or settings page rather than guessing.
 | `daily`        | Optional. `"YYYY-MM-DD": tokens` for each active day, combined across apps. Drives the heatmap.                                                                      |
 | `monthly`      | Optional. 12 numbers, January first. Leave it out to sum `daily`.                                                                                                    |
 | `busiestDay`   | Optional. Leave it out to compute it from `daily`.                                                                                                                   |
+| `hourly`       | Optional. 24 numbers, midnight first: total activity in each hour of the day across the year, combined across apps and computers.                                    |
+| `busiestHour`  | Optional, e.g. `"10 PM"`. The single hour with the most activity (the mode), not an average or median time of day. Leave it out to pick the largest `hourly` value.  |
 | `busiestMonth` | Optional. Leave it out to compute it from `monthly`.                                                                                                                 |
 | `footer`       | Bottom-right text. Keep the link to this repo so their friends can make one too.                                                                                     |
 
