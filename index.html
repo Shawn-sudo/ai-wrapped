@@ -654,7 +654,7 @@
       // the card where the browser supports it, replays the token roll, and
       // downloads an MP4 (WebM if the browser can't record MP4).
       const RECORD_SECONDS = 8;
-      const HOLD_MS = 800; // still frames before the roll starts
+      const HOLD_MS = 120; // still frames before the roll starts
       const card = document.querySelector(".card");
       const recordBtn = $("record");
       const placeButton = () =>
@@ -705,6 +705,13 @@
         // Get ready: reels back to their first digit, then a short countdown
         // so there's time to move the mouse off the card.
         resetRoll();
+        // Play the capture into a hidden video so frames are already flowing
+        // when recording begins.
+        const warm = Object.assign(document.createElement("video"), {
+          muted: true,
+          srcObject: stream,
+        });
+        warm.play().catch(() => {});
         const countdown = $("countdown");
         const title = document.title;
         countdown.hidden = recordBtn.hidden; // only where it's beside the card
@@ -713,9 +720,12 @@
           document.title = `Starting in ${n}… move your mouse away`;
           await wait(1000);
         }
+        // Start the roll only once the recorder is actually running (the
+        // capture was warmed up during the countdown), so the video opens on
+        // the reels already moving from their first digit.
+        const started = new Promise((r) => (recorder.onstart = r));
         recorder.start();
-        // Hold the first frame briefly: the recorder's first frames can arrive
-        // late, and the reels should be seen starting from their first digit.
+        await started;
         setTimeout(() => slot.classList.add("spin"), HOLD_MS);
         // Count down so nobody stops the share or closes the tab mid-video.
         const ends = performance.now() + RECORD_SECONDS * 1000;
@@ -735,6 +745,7 @@
         document.title = title;
         if (recorder.state === "recording") recorder.stop();
         await stopped;
+        warm.srcObject = null;
         stream.getTracks().forEach((t) => t.stop());
         document.body.classList.remove("recording");
         recording = false;
