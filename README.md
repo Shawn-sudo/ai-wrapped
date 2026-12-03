@@ -5,7 +5,7 @@ the apps you coded with, top models, busiest day and month, and a heatmap of
 the days you used them. It's sized for a phone screenshot, so you can post it
 as a story.
 
-<p align="center"><img src="assets/example.png" alt="An example AI Wrapped card: 48,600,000 tokens, coded with Claude Code, Cursor and Codex" width="320"></p>
+<p align="center"><img src="assets/example2.png" alt="An example AI Wrapped card: 48,600,000 tokens, coded with Claude Code, Cursor and Codex" width="320"></p>
 
 ## Make yours
 
