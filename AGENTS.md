@@ -57,7 +57,7 @@ app's usage or settings page rather than guessing.
 | Field          | What to put                                                                                                                                                          |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `year`         | The year of the recap.                                                                                                                                               |
-| `tokens`       | Sum across all apps and computers, rounded to 3 significant figures (78,264,000,000 → `78300000000`). The page adds the commas.                                      |
+| `tokens`       | Sum across all apps and computers, rounded to 3 significant figures (78,264,000,000 → `78300000000`). The card shows it short, as 78.3B.                             |
 | `apps`         | Up to 3, most tokens first.                                                                                                                                          |
 | `models`       | Up to 3 across all apps, most tokens first, in short display form: `claude-opus-5-5` → `Opus 5.5`, `gpt-6.1-sol` → `GPT-6.1 Sol`. Drop effort suffixes like `-high`. |
 | `daily`        | Optional. `"YYYY-MM-DD": tokens` for each active day, combined across apps. Drives the heatmap.                                                                      |

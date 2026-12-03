@@ -175,7 +175,7 @@
         grid-column: 1 / -1;
       }
       .wide .big {
-        font-size: 10.4cqw;
+        font-size: 14cqw;
       }
       /* Slot-machine reels for the token count: each digit is a strip of digits
          that spins down and lands on its value, left to right. */
@@ -565,9 +565,16 @@
         });
       list($("apps"), CARD.apps.slice(0, 3));
       list($("models"), CARD.models.slice(0, 3));
-      const tokenText = Number(CARD.tokens).toLocaleString("en-US");
+      // Short and casual: 48.6M, 78.3B, 200M. No need for a huge number to join.
+      const tokenText = new Intl.NumberFormat("en-US", {
+        notation: "compact",
+        maximumSignificantDigits: 3,
+      }).format(Number(CARD.tokens));
       $("tokens").textContent = tokenText;
-      $("tokens").setAttribute("aria-label", `${tokenText} tokens`);
+      $("tokens").setAttribute(
+        "aria-label",
+        `${Number(CARD.tokens).toLocaleString("en-US")} tokens`,
+      );
       $("day").textContent = busiestDay;
       $("month").textContent = busiestMonth;
       $("footer").textContent = CARD.footer || `AI WRAPPED ${year}`;
