@@ -1,0 +1,81 @@
+# Making someone's AI Wrapped
+
+This repo is one page, `index.html`: a phone-sized, Spotify-Wrapped-style card
+of a person's year with AI tools. Your job is to fill in their numbers and help
+them screenshot it. Everything on the card comes from the `window.CARD` object
+near the top of `index.html`; that's the only thing you should need to edit.
+
+Use the numbers each tool reports itself. Don't estimate token counts from logs
+or make up numbers: if you can't find a value, ask the user, or leave that
+field out.
+
+## 1. Ask what they used
+
+Ask which AI tools they used this year, and on how many computers. Offer a
+list, for example:
+
+- Claude Code (terminal, desktop app, or IDE extension)
+- Codex (CLI, desktop app, or IDE extension)
+- Cursor
+- GitHub Copilot, Windsurf, Gemini CLI, or anything else
+
+Each computer keeps its own history, so they'll need to check each one.
+
+## 2. Find the numbers
+
+Walk them through each tool they named. Ask before reading files on their
+computer.
+
+**Claude Code.** In a terminal, run `claude`, then `/stats`, and choose
+**All time**. It shows **Total tokens**, **Favorite model**, and a **Models**
+tab with tokens per model. The same data lives in `~/.claude/stats-cache.json`:
+`modelUsage` (tokens per model) and `dailyModelTokens` (tokens per model per
+day). That file is a good source for `daily`. Repeat on each computer and add
+the totals together. The desktop app's own token stat may cover a shorter
+period than `/stats`, so prefer `/stats`.
+
+**Codex.** In the Codex CLI, `/usage` shows lifetime tokens and a year of
+activity (in recent versions; ask them to update if the command is missing).
+The desktop app shows credits rather than tokens. If they have more than one
+account or computer, add the totals.
+
+**Cursor.** Cursor doesn't store tokens locally. On
+[cursor.com/dashboard](https://cursor.com/dashboard), open **Usage** and export
+the CSV. It has one row per request with `Date`, `Model` and `Total Tokens`:
+sum `Total Tokens` for the total, group by day for `daily`, and group by model
+for the model ranking. `auto` isn't a model; skip it.
+
+**Tools that don't show tokens** (for example GitHub Copilot) still go in
+`tools`, after the ones with numbers.
+
+If you're not sure where a tool shows usage, ask the user to look in that
+app's usage or settings page rather than guessing.
+
+## 3. Fill in `window.CARD`
+
+| Field          | What to put                                                                                                                                                           |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `year`         | The year of the recap.                                                                                                                                                |
+| `tokens`       | Sum across all tools and computers, rounded to 3 significant figures (78,264,000,000 → `78300000000`). The page adds the commas.                                      |
+| `tools`        | Up to 4, most tokens first.                                                                                                                                           |
+| `models`       | Up to 4 across all tools, most tokens first, in short display form: `claude-opus-5-5` → `Opus 5.5`, `gpt-6.1-sol` → `GPT-6.1 Sol`. Drop effort suffixes like `-high`. |
+| `daily`        | Optional. `"YYYY-MM-DD": tokens` for each active day, combined across tools. Drives the heatmap.                                                                      |
+| `monthly`      | Optional. 12 numbers, January first. Leave it out to sum `daily`.                                                                                                     |
+| `busiestDay`   | Optional. Leave it out to compute it from `daily`.                                                                                                                    |
+| `busiestMonth` | Optional. Leave it out to compute it from `monthly`.                                                                                                                  |
+| `footer`       | Bottom-right text. Keep the link to this repo so their friends can make one too.                                                                                      |
+
+If they only have totals and no daily numbers, ask roughly how their usage was
+spread over the months and fill in `monthly`; the heatmap then shades each
+month evenly.
+
+Don't commit their numbers or exported files to the shared repo. If they want
+to keep the CSV, `data/` is git-ignored.
+
+## 4. Screenshot
+
+Open `index.html` in a browser at phone size. In Chrome: open DevTools
+(`Cmd+Option+I` / `Ctrl+Shift+I`), turn on the device toolbar, pick an iPhone,
+then choose **Capture screenshot** from the ⋮ menu. The token count rolls in
+like a slot machine when the page opens, so wait about 3 seconds before taking
+it.

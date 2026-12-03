@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>AI Wrapped 2026</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #232323;
+        --accent: #f7a48f;
+        --label: #f2b3a3;
+        --panel: #15151b;
+        --g0: #25252e;
+        --g1: #1e6f50;
+        --g2: #36b36f;
+        --g3: #a9d46a;
+        --g4: #f5c27d;
+        --g5: #f7917a;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html,
+      body {
+        height: 100%;
+        background: #111;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        font-family: Figtree, system-ui, sans-serif;
+        color: var(--accent);
+      }
+      /* 9:16 card that fills the phone screen, or sits centered on a desktop. */
+      .card {
+        position: relative;
+        width: min(100vw, 100dvh * 9 / 16);
+        aspect-ratio: 9 / 16;
+        overflow: hidden;
+        background: var(--ink);
+        container-type: inline-size;
+      }
+      /* Rings are drawn by the script below: centered near the top-left corner,
+         widening with distance, flowing outward. The SVG filter warps them. */
+      .swirl {
+        position: absolute;
+        inset: 0 0 42% 0;
+        filter: url(#warp);
+      }
+      .swirl canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .swirl::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to bottom, transparent 70%, var(--ink) 98%);
+      }
+      .cover {
+        position: absolute;
+        left: 15cqw;
+        top: 9cqw;
+        width: 70cqw;
+        aspect-ratio: 1;
+        background: var(--panel);
+        padding: 5.5cqw 5cqw 4.5cqw;
+        display: grid;
+        grid-template-rows: auto auto 1fr auto;
+        gap: 2.2cqw;
+        box-shadow: 0 2cqw 6cqw rgb(0 0 0 / 0.45);
+      }
+      .cover h2 {
+        font-size: 3.1cqw;
+        font-weight: 700;
+        color: #f1eef6;
+        letter-spacing: 0.01em;
+      }
+      .cover h2 span {
+        color: #8b8798;
+        font-weight: 500;
+      }
+      .heat {
+        display: grid;
+        grid-template-rows: repeat(7, 1fr);
+        grid-auto-flow: column;
+        gap: 0.4cqw;
+      }
+      .heat i {
+        border-radius: 0.25cqw;
+        background: var(--g0);
+      }
+      .heat i.empty {
+        background: transparent;
+      }
+      .bars {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 1.2cqw;
+        align-items: end;
+        min-height: 0;
+      }
+      .bars i {
+        border-radius: 0.5cqw 0.5cqw 0 0;
+        /* One gradient spanning the full chart height, so taller bars reach warmer colors. */
+        background-image: linear-gradient(
+          to top,
+          var(--g1),
+          var(--g2) 30%,
+          var(--g3) 55%,
+          var(--g4) 80%,
+          var(--g5)
+        );
+        background-position: bottom;
+        min-height: 0.5cqw;
+      }
+      .bars i.zero {
+        background: var(--g0);
+      }
+      .months {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 1.2cqw;
+        font-size: 2.1cqw;
+        color: #8b8798;
+        text-align: center;
+      }
+      .body {
+        position: absolute;
+        left: 7.5%;
+        right: 7.5%;
+        top: 86cqw;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 6cqw;
+        row-gap: 4.6cqw;
+      }
+      .label {
+        font-size: 3.6cqw;
+        font-weight: 400;
+        color: var(--label);
+        margin-bottom: 1.4cqw;
+      }
+      ol {
+        list-style: none;
+        padding: 0;
+        font-size: 5.1cqw;
+        font-weight: 700;
+        line-height: 1.32;
+        white-space: nowrap;
+      }
+      ol li span {
+        display: inline-block;
+        width: 1.25em;
+      }
+      .big {
+        font-size: 8cqw;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.05;
+      }
+      .wide {
+        grid-column: 1 / -1;
+      }
+      .wide .big {
+        font-size: 10.4cqw;
+      }
+      /* Slot-machine reels for the token count: each digit is a strip of digits
+         that spins down and lands on its value, left to right. */
+      .slot {
+        display: flex;
+        font-variant-numeric: tabular-nums;
+      }
+      .reel {
+        display: inline-block;
+        height: 1.05em;
+        overflow: hidden;
+      }
+      .reel span {
+        display: block;
+        height: 1.05em;
+      }
+      .reel .strip {
+        height: auto;
+        transform: translateY(0);
+      }
+      .slot.spin .strip {
+        transform: translateY(var(--to));
+        transition: transform var(--dur) cubic-bezier(0.15, 0.85, 0.25, 1);
+      }
+      .foot {
+        position: absolute;
+        left: 6.5%;
+        right: 6.5%;
+        bottom: 3.6%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .mark {
+        width: 9.5cqw;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: var(--accent);
+        display: grid;
+        place-items: center;
+      }
+      .mark svg {
+        width: 58%;
+      }
+      .foot b {
+        font-size: 4.3cqw;
+        font-weight: 800;
+        letter-spacing: 0.01em;
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <filter id="warp" x="-20%" y="-20%" width="140%" height="140%">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="0.0035 0.006"
+          numOctaves="1"
+          seed="7"
+        >
+          <animate
+            attributeName="baseFrequency"
+            dur="23s"
+            values="0.0035 0.006; 0.0045 0.005; 0.003 0.0065; 0.0035 0.006"
+            repeatCount="indefinite"
+          />
+        </feTurbulence>
+        <feDisplacementMap
+          in="SourceGraphic"
+          scale="45"
+          xChannelSelector="R"
+          yChannelSelector="G"
+        />
+        <feGaussianBlur stdDeviation="5" />
+      </filter>
+    </svg>
+
+    <main class="card" aria-label="AI Wrapped">
+      <div class="swirl" aria-hidden="true"><canvas id="swirl"></canvas></div>
+
+      <figure class="cover" aria-label="Token usage by day and by month">
+        <h2 id="cover-title"></h2>
+        <div class="heat" id="heat"></div>
+        <div class="bars" id="bars"></div>
+        <div class="months">
+          <span>J</span><span>F</span><span>M</span><span>A</span><span>M</span
+          ><span>J</span> <span>J</span><span>A</span><span>S</span
+          ><span>O</span><span>N</span><span>D</span>
+        </div>
+      </figure>
+
+      <section class="body">
+        <div>
+          <p class="label">Top Tools</p>
+          <ol id="tools"></ol>
+        </div>
+        <div>
+          <p class="label">Top Models</p>
+          <ol id="models"></ol>
+        </div>
+        <div class="wide">
+          <p class="label">Tokens Used</p>
+          <p class="big slot fit" id="tokens"></p>
+        </div>
+        <div>
+          <p class="label">Busiest Day</p>
+          <p class="big fit" id="day"></p>
+        </div>
+        <div>
+          <p class="label">Busiest Month</p>
+          <p class="big fit" id="month"></p>
+        </div>
+      </section>
+
+      <footer class="foot">
+        <div class="mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="#232323">
+            <path
+              d="M12 1.5l2.4 7.1 7.1 2.4-7.1 2.4L12 22.5l-2.4-7.1L2.5 13l7.1-2.4z"
+            />
+          </svg>
+        </div>
+        <b id="footer"></b>
+      </footer>
+    </main>
+
+    <script></script>
+    <script>
+      // ── Your card ──────────────────────────────────────────────────────────
+      // Everything on the card comes from this object. See AGENTS.md for where
+      // to find each number. Only `tokens`, `tools` and `models` are required.
+      window.CARD = {
+        year: 2026,
+        // Total tokens across every tool, rounded to 3 significant figures.
+        tokens: 78300000000,
+        // Up to 4 each, most-used first.
+        tools: ["Claude Code", "Codex", "Cursor", "Copilot"],
+        models: ["Opus 5.5", "GPT-6.1 Sol", "Sonnet 5.5", "Grok 4.6"],
+        // Optional. Leave out to compute them from `daily` / `monthly`.
+        busiestDay: "Sunday",
+        busiestMonth: "November",
+        // Bottom-right text, e.g. the repo link.
+        footer: "AI WRAPPED 2026",
+        // Optional, for the bar chart: 12 values, January first. Any unit;
+        // only their relative size matters. Leave out to sum `daily`.
+        monthly: [33, 51, 29, 62, 137, 73, 309, 230, 447, 11007, 62796, 3259],
+        // Optional, for the heatmap: "YYYY-MM-DD": tokens that day (any unit).
+        // Without it, the heatmap shades each day by its month's total.
+        // prettier-ignore
+        daily: {"2026-05-10": 7, "2026-05-11": 16, "2026-05-12": 23, "2026-05-13": 1, "2026-05-19": 20, "2026-05-26": 66, "2026-05-27": 4, "2026-06-17": 1, "2026-06-22": 11, "2026-06-23": 19, "2026-06-29": 42, "2026-07-02": 43, "2026-07-05": 28, "2026-07-06": 3, "2026-07-11": 12, "2026-07-12": 14, "2026-07-16": 3, "2026-07-17": 28, "2026-07-18": 2, "2026-07-20": 75, "2026-07-21": 12, "2026-07-22": 5, "2026-07-24": 2, "2026-07-25": 5, "2026-07-26": 5, "2026-07-27": 16, "2026-07-28": 19, "2026-07-29": 25, "2026-07-30": 9, "2026-07-31": 3, "2026-08-01": 28, "2026-08-02": 50, "2026-08-04": 1, "2026-08-07": 18, "2026-08-12": 7, "2026-08-13": 4, "2026-08-19": 6, "2026-08-24": 39, "2026-08-25": 1, "2026-08-27": 58, "2026-08-28": 8, "2026-08-30": 1, "2026-08-31": 9, "2026-09-02": 7, "2026-09-03": 23, "2026-09-05": 3, "2026-09-07": 1, "2026-09-08": 1, "2026-09-09": 2, "2026-09-10": 17, "2026-09-11": 13, "2026-09-12": 4, "2026-09-13": 46, "2026-09-14": 32, "2026-09-15": 1, "2026-09-16": 7, "2026-09-17": 1, "2026-09-20": 7, "2026-09-21": 28, "2026-09-22": 1, "2026-09-24": 45, "2026-09-25": 10, "2026-09-27": 23, "2026-09-28": 13, "2026-09-29": 67, "2026-09-30": 95, "2026-10-01": 93, "2026-10-02": 31, "2026-10-03": 10, "2026-10-04": 68, "2026-10-05": 51, "2026-10-06": 5, "2026-10-07": 9, "2026-10-08": 7, "2026-10-09": 22, "2026-10-11": 3, "2026-10-12": 9, "2026-10-13": 2, "2026-10-14": 2, "2026-10-15": 18, "2026-10-16": 54, "2026-10-17": 1, "2026-10-18": 15, "2026-10-22": 187, "2026-10-27": 1251, "2026-10-28": 1251, "2026-10-29": 1858, "2026-10-30": 3153, "2026-10-31": 2907, "2026-11-01": 4664, "2026-11-02": 3099, "2026-11-03": 3097, "2026-11-04": 2696, "2026-11-05": 3060, "2026-11-06": 2097, "2026-11-07": 2722, "2026-11-08": 2975, "2026-11-09": 1755, "2026-11-10": 2683, "2026-11-11": 1497, "2026-11-12": 2342, "2026-11-13": 1805, "2026-11-14": 1387, "2026-11-15": 1251, "2026-11-16": 1251, "2026-11-17": 1251, "2026-11-18": 1251, "2026-11-19": 1683, "2026-11-20": 1676, "2026-11-21": 1289, "2026-11-22": 1251, "2026-11-23": 1975, "2026-11-24": 2322, "2026-11-25": 1769, "2026-11-26": 1831, "2026-11-27": 2302, "2026-11-28": 2081, "2026-11-29": 2175, "2026-11-30": 1559, "2026-12-01": 1637, "2026-12-02": 1622},
+      };
+    </script>
+    <script>
+      const CARD = window.CARD;
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const { year } = CARD;
+      // Day-by-day values for the year (from CARD.daily, or spread from monthly).
+      const yearDays = Math.round(
+        (new Date(year + 1, 0, 1) - new Date(year, 0, 1)) / 864e5,
+      );
+      const dayKey = (i) => {
+        const d = new Date(year, 0, 1 + i);
+        return `${year}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      };
+      const monthOf = (i) => new Date(year, 0, 1 + i).getMonth();
+      const given = CARD.daily || {};
+      const hasDaily = Object.keys(given).length > 0;
+      let daily = Array.from(
+        { length: yearDays },
+        (_, i) => given[dayKey(i)] || 0,
+      );
+      const monthly =
+        CARD.monthly ||
+        daily.reduce((m, v, i) => ((m[monthOf(i)] += v), m), Array(12).fill(0));
+      if (!hasDaily) {
+        const today = new Date();
+        daily = daily.map((_, i) =>
+          new Date(year, 0, 1 + i) <= today ? monthly[monthOf(i)] : 0,
+        );
+      }
+      const WEEKDAYS = [
+        "Sunday",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+      ];
+      const MONTHS = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+      ];
+      const byWeekday = Array(7).fill(0);
+      daily.forEach(
+        (v, i) => (byWeekday[new Date(year, 0, 1 + i).getDay()] += v),
+      );
+      // argmax, or -1 when there is no data to pick from.
+      const argmax = (a) =>
+        Math.max(...a) > 0 ? a.indexOf(Math.max(...a)) : -1;
+      const busiestDay = CARD.busiestDay || WEEKDAYS[argmax(byWeekday)] || "—";
+      const busiestMonth = CARD.busiestMonth || MONTHS[argmax(monthly)] || "—";
+
+      // GitHub-style heatmap from the first active week: columns are weeks (Sun–Sat),
+      // shades by quartile of active days.
+      const heat = document.getElementById("heat");
+      const firstActive = daily.findIndex((v) => v > 0);
+      const begin = new Date(year, 0, 1 + firstActive);
+      begin.setDate(begin.getDate() - begin.getDay());
+      const offset = Math.round((begin - new Date(year, 0, 1)) / 864e5);
+      const lastActive = daily.findLastIndex((v) => v > 0);
+      const span = daily.slice(Math.max(offset, 0), lastActive + 1);
+      const active = span.filter((v) => v > 0).sort((a, b) => a - b);
+      const q = [0.25, 0.5, 0.75].map(
+        (p) => active[Math.floor(p * (active.length - 1))],
+      );
+      const shade = (v) => (v <= 0 ? 0 : 1 + q.filter((t) => v > t).length);
+      const colors = [
+        "var(--g0)",
+        "var(--g1)",
+        "var(--g2)",
+        "var(--g3)",
+        "var(--g4)",
+      ];
+      heat.style.aspectRatio = `${Math.ceil(span.length / 7)} / 7`;
+      for (const v of span) {
+        const cell = document.createElement("i");
+        cell.style.background = colors[shade(v)];
+        heat.append(cell);
+      }
+
+      // Background: glowing elliptical blobs, each bent along a circle centered
+      // on the card's top-left corner. Every blob is blue-white at its core and
+      // red toward its rim, then fades into the background. Blobs drift outward
+      // and grow wider the farther out they are. Drawn small, scaled up smooth.
+      const canvas = document.getElementById("swirl");
+      const ctx = canvas.getContext("2d");
+      const W = 150;
+      const H = 150;
+      canvas.width = W;
+      canvas.height = H;
+      const img = ctx.createImageData(W, H);
+      const BG = [26, 22, 22];
+      // Color by distance from the blob's core (0) to its edge (1).
+      const RAMP = [
+        [0, [246, 251, 255]],
+        [0.32, [182, 225, 255]],
+        [0.52, [92, 150, 255]],
+        [0.66, [158, 90, 205]],
+        [0.78, [228, 90, 72]],
+        [0.9, [130, 38, 34]],
+        [1, BG],
+      ];
+      const ramp = (d) => {
+        let i = 1;
+        while (RAMP[i][0] < d) i++;
+        const [a, ca] = RAMP[i - 1];
+        const [b, cb] = RAMP[i];
+        const t = (d - a) / (b - a);
+        return ca.map((v, j) => v + (cb[j] - v) * t);
+      };
+      const BLOBS = 9;
+      const SPACING = 0.15; // radius step between blobs, in card widths
+      const WIDEN = 1.5; // >1: blobs farther out sit wider apart and are thicker
+      const FLOW_MS = 14000; // time for each blob to move out one step
+      const radius = (t) => SPACING * Math.max(t, 0) ** WIDEN;
+      const drawSwirl = (now) => {
+        const phase = (now / FLOW_MS) % 1;
+        const blobs = [];
+        for (let k = -1; k < BLOBS; k++) {
+          const t = k + phase;
+          if (t <= 0) continue;
+          const r = radius(t);
+          blobs.push({
+            r,
+            // Blobs fill more of their slot near the corner (small gaps) and less
+            // farther out, so the dark gaps open up with distance.
+            thick:
+              Math.max(0.5 - 0.03 * t, 0.26) *
+              (radius(t + 0.5) - radius(t - 0.5)),
+            angle: 0.8 + 0.1 * Math.sin(k * 2.1 + now / 9000),
+            spread: 0.95 + 0.12 * Math.cos(k * 1.3),
+            fade: Math.min(t / 0.8, 1) * Math.min((BLOBS - t) / 1.2, 1),
+          });
+        }
+        const data = img.data;
+        for (let y = 0; y < H; y++) {
+          for (let x = 0; x < W; x++) {
+            // Card widths from a center just past the top-left corner.
+            const px = x / W + 0.06;
+            const py = (y / H) * 1.05 + 0.06;
+            const r = Math.hypot(px, py);
+            const th = Math.atan2(py, px);
+            let best = 1;
+            let fade = 0;
+            for (const b of blobs) {
+              const dr = (r - b.r) / b.thick;
+              const da = (th - b.angle) / b.spread;
+              const d = Math.sqrt(dr * dr + da * da);
+              if (d < best) {
+                best = d;
+                fade = b.fade;
+              }
+            }
+            const c = ramp(best);
+            const o = 4 * (y * W + x);
+            for (let j = 0; j < 3; j++)
+              data[o + j] = BG[j] + (c[j] - BG[j]) * fade;
+            data[o + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      };
+      let last = 0;
+      const tick = (now) => {
+        if (now - last > 33) {
+          drawSwirl(now);
+          last = now;
+        }
+        requestAnimationFrame(tick);
+      };
+      if (still) drawSwirl(0);
+      else requestAnimationFrame(tick);
+
+      // Fill the card from CARD.
+      const $ = (id) => document.getElementById(id);
+      const list = (el, items) =>
+        items.forEach((name, i) => {
+          const li = document.createElement("li");
+          li.append(
+            Object.assign(document.createElement("span"), {
+              textContent: i + 1,
+            }),
+            name,
+          );
+          el.append(li);
+        });
+      list($("tools"), CARD.tools);
+      list($("models"), CARD.models);
+      const tokenText = Number(CARD.tokens).toLocaleString("en-US");
+      $("tokens").textContent = tokenText;
+      $("tokens").setAttribute("aria-label", `${tokenText} tokens`);
+      $("day").textContent = busiestDay;
+      $("month").textContent = busiestMonth;
+      $("footer").textContent = CARD.footer || `AI WRAPPED ${year}`;
+      $("cover-title").textContent = `Your ${year} with AI`;
+      document.title = `AI Wrapped ${year}`;
+      // Shrink text that would overflow its column (long names, huge numbers).
+      const fit = (el) => {
+        let size = parseFloat(getComputedStyle(el).fontSize);
+        while (el.scrollWidth > el.clientWidth + 1 && size > 6) {
+          el.style.fontSize = `${(size *= 0.95)}px`;
+        }
+      };
+
+      // Slot machine for the token count on page load.
+      const slot = document.getElementById("tokens");
+      // Nonzero digits roll up from 0 and start together; zeros roll 1 → 9 → 0,
+      // each starting ZERO_STAGGER_S after the reel on its left. Time scales
+      // with how far each reel rolls.
+      const STEP_S = 0.2; // seconds per digit rolled
+      const digits = [...slot.textContent];
+      slot.textContent = "";
+      const ZERO_STAGGER_S = 0.1;
+      let zeros = 0;
+      digits.forEach((ch, i) => {
+        if (!/\d/.test(ch)) {
+          slot.append(
+            Object.assign(document.createElement("span"), {
+              textContent: ch,
+              ariaHidden: "true",
+            }),
+          );
+          return;
+        }
+        const reel = document.createElement("span");
+        reel.className = "reel";
+        reel.setAttribute("aria-hidden", "true");
+        const strip = document.createElement("span");
+        strip.className = "strip";
+        const start = ch === "0" ? 1 : 0;
+        const stops = (Number(ch) - start + 10) % 10;
+        for (let n = 0; n <= stops; n++) {
+          strip.append(
+            Object.assign(document.createElement("span"), {
+              textContent: (start + n) % 10,
+            }),
+          );
+        }
+        strip.style.setProperty("--to", `${-1.05 * stops}em`);
+        strip.style.setProperty("--dur", `${0.6 + STEP_S * stops}s`);
+        if (ch === "0")
+          strip.style.transitionDelay = `${++zeros * ZERO_STAGGER_S}s`;
+        reel.append(strip);
+        slot.append(reel);
+      });
+      if (still) {
+        slot
+          .querySelectorAll(".strip")
+          .forEach((s) => (s.style.transition = "none"));
+      }
+      document.fonts.ready.then(() => {
+        ["tools", "models", "tokens", "day", "month"].forEach((id) =>
+          fit($(id)),
+        );
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => slot.classList.add("spin")),
+        );
+      });
+
+      // Monthly bars: a blend of log and linear height. LOG_MIX = 1 is pure log
+      // (every month looks similar), 0 is linear (November dwarfs the rest).
+      // 0.45 keeps the quiet months visible while November stands about 2x the next.
+      const LOG_MIX = 0.45;
+      const bars = document.getElementById("bars");
+      const peak = Math.max(...monthly);
+      const height = (v) =>
+        LOG_MIX * (Math.log10(v + 1) / Math.log10(peak + 1)) +
+        (1 - LOG_MIX) * (v / peak);
+      for (const v of monthly) {
+        const bar = document.createElement("i");
+        if (v <= 0) bar.className = "zero";
+        const h = Math.max(height(v), 0.005);
+        bar.style.height = `${100 * h}%`;
+        bar.style.backgroundSize = `100% ${100 / h}%`;
+        bars.append(bar);
+      }
+    </script>
+  </body>
+</html>
