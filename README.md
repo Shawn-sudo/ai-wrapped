@@ -1,7 +1,7 @@
 # AI Wrapped
 
 A Spotify-Wrapped-style card of your year with AI coding tools: total tokens,
-top apps, top models, busiest day and month, and a heatmap of the days you
+the apps you coded with, top models, busiest day and month, and a heatmap of the days you
 used them. It's sized for a phone screenshot, so you can post it as a story.
 
 ## Make yours
