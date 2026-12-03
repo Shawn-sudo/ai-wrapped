@@ -270,9 +270,13 @@
         width: 58%;
       }
       .foot b {
+        min-width: 0;
+        margin-left: 4cqw;
         font-size: 4.3cqw;
         font-weight: 800;
         letter-spacing: 0.01em;
+        white-space: nowrap;
+        overflow: hidden;
       }
     </style>
   </head>
@@ -344,7 +348,7 @@
         busiestDay: "Sunday",
         busiestMonth: "November",
         // Bottom-right text, e.g. the repo link.
-        footer: "AI WRAPPED 2026",
+        footer: "github.com/shawn-sudo/ai-wrapped",
         // Optional, for the bar chart: 12 values, January first. Any unit;
         // only their relative size matters. Leave out to sum `daily`.
         monthly: [33, 51, 29, 62, 137, 73, 309, 230, 447, 11007, 62796, 3259],
@@ -643,7 +647,7 @@
           .forEach((s) => (s.style.transition = "none"));
       }
       document.fonts.ready.then(() => {
-        ["tools", "models", "tokens", "day", "month"].forEach((id) =>
+        ["tools", "models", "tokens", "day", "month", "footer"].forEach((id) =>
           fit($(id)),
         );
         roll();
